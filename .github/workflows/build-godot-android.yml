@@ -41,7 +41,7 @@ jobs:
           test -x "$ANDROID_HOME/platform-tools/adb"
           mkdir -p game3d/build
           godot --headless --editor --path game3d --quit
-          godot --headless --verbose --path game3d --export-debug "Android" game3d/build/MykoOffline3D.apk
+          godot --headless --verbose --path game3d --export-debug "Android" build/MykoOffline3D.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
