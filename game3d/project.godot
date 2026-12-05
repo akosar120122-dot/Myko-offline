@@ -1,0 +1,17 @@
+; Myko Offline 3D - original offline RPG prototype
+config_version=5
+
+[application]
+config/name="Myko Offline 3D"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=0
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.17, 0.25, 0.19, 1)
