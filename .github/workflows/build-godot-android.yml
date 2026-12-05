@@ -1,0 +1,31 @@
+name: Build Myko Offline 3D APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'game3d/**'
+      - '.github/workflows/build-godot-android.yml'
+    branches:
+      - main
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Export Android APK
+        run: |
+          mkdir -p game3d/build
+          godot --headless --path game3d --export-debug "Android" game3d/build/MykoOffline3D.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MykoOffline3D-apk
+          path: game3d/build/MykoOffline3D.apk
+          if-no-files-found: error
