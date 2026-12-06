@@ -296,7 +296,7 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y = 0.0
 	player.move_and_slide()
 	if direction.length() > 0.08:
-		player.rotation.y = atan2(direction.x, direction.z)
+		player.rotation.y = atan2(direction.x, -direction.z)
 	_update_enemies(delta)
 	damage_clock += delta
 	if damage_clock >= 0.5:
