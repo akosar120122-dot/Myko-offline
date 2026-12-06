@@ -5,6 +5,14 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 var player: CharacterBody3D
 var controls: Control
 var hud: Label
+var player_body: MeshInstance3D
+var player_weapon: MeshInstance3D
+var selection_layer: CanvasLayer
+var selection_info: Label
+var selected_class := "Savaşçı"
+var player_max_hp := 100.0
+var attack_power := 2
+var player_defense := 0.0
 var enemies: Array[Node3D] = []
 var player_hp := 100.0
 var player_xp := 0
@@ -23,6 +31,7 @@ func _ready() -> void:
 	_build_enemies()
 	_build_controls()
 	_load_game()
+	_build_character_selection()
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -101,14 +110,14 @@ func _build_player() -> void:
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.42
 	body_mesh.height = 1.75
-	_mesh_node(body_mesh, _material(Color(0.16, 0.34, 0.68)), player, Vector3(0.0, 0.88, 0.0))
+	player_body = _mesh_node(body_mesh, _material(Color(0.16, 0.34, 0.68)), player, Vector3(0.0, 0.88, 0.0))
 	var head := SphereMesh.new()
 	head.radius = 0.30
 	head.height = 0.60
 	_mesh_node(head, _material(Color(0.86, 0.68, 0.49)), player, Vector3(0.0, 1.92, 0.0))
 	var sword := BoxMesh.new()
 	sword.size = Vector3(0.12, 0.12, 0.95)
-	_mesh_node(sword, _material(Color(0.78, 0.80, 0.84)), player, Vector3(0.48, 1.02, -0.36))
+	player_weapon = _mesh_node(sword, _material(Color(0.78, 0.80, 0.84)), player, Vector3(0.48, 1.02, -0.36))
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 6.8, 9.5)
 	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
@@ -158,6 +167,112 @@ func _build_controls() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	controls.add_child(hud)
 
+func _build_character_selection() -> void:
+	controls.visible = false
+	selection_layer = CanvasLayer.new()
+	selection_layer.layer = 10
+	add_child(selection_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	selection_layer.add_child(root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.035, 0.055, 0.94)
+	root.add_child(shade)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	root.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	margin.add_child(column)
+	var heading := Label.new()
+	heading.text = "KARAKTERİNİ SEÇ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 34)
+	heading.add_theme_color_override("font_color", Color(0.96, 0.82, 0.48))
+	column.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "Macera için sınıfını belirle. Her sınıfın farklı güçlü yönleri vardır."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.add_theme_color_override("font_color", Color(0.83, 0.86, 0.91))
+	column.add_child(subtitle)
+	var cards := HBoxContainer.new()
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.add_theme_constant_override("separation", 18)
+	column.add_child(cards)
+	cards.add_child(_class_card("SAVAŞÇI", "Yüksek can ve savunma\nYakın dövüş uzmanı", "Savaşçı"))
+	cards.add_child(_class_card("OKÇU", "Dengeli can\nHızlı ve güçlü saldırı", "Okçu"))
+	cards.add_child(_class_card("BÜYÜCÜ", "Düşük can\nEn yüksek saldırı gücü", "Büyücü"))
+	selection_info = Label.new()
+	selection_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	selection_info.add_theme_font_size_override("font_size", 20)
+	selection_info.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82))
+	column.add_child(selection_info)
+	var confirm := Button.new()
+	confirm.text = "BU KARAKTERLE BAŞLA"
+	confirm.custom_minimum_size = Vector2(280, 58)
+	confirm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	confirm.add_theme_font_size_override("font_size", 22)
+	confirm.pressed.connect(_confirm_character)
+	column.add_child(confirm)
+	_apply_class(selected_class)
+
+func _class_card(title: String, description: String, hero_class: String) -> Button:
+	var card := Button.new()
+	card.text = title + "\n\n" + description
+	card.custom_minimum_size = Vector2(230, 190)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_font_size_override("font_size", 21)
+	card.pressed.connect(_choose_class.bind(hero_class))
+	return card
+
+func _choose_class(hero_class: String) -> void:
+	selected_class = hero_class
+	_apply_class(hero_class)
+
+func _apply_class(hero_class: String) -> void:
+	match hero_class:
+		"Savaşçı":
+			player_max_hp = 140.0
+			attack_power = 2
+			player_defense = 2.0
+			if player_body != null:
+				player_body.material_override = _material(Color(0.16, 0.34, 0.72))
+			if player_weapon != null:
+				player_weapon.material_override = _material(Color(0.82, 0.84, 0.90))
+		"Okçu":
+			player_max_hp = 100.0
+			attack_power = 3
+			player_defense = 1.0
+			if player_body != null:
+				player_body.material_override = _material(Color(0.20, 0.48, 0.27))
+			if player_weapon != null:
+				player_weapon.material_override = _material(Color(0.55, 0.34, 0.16))
+		"Büyücü":
+			player_max_hp = 85.0
+			attack_power = 4
+			player_defense = 0.0
+			if player_body != null:
+				player_body.material_override = _material(Color(0.43, 0.20, 0.65))
+			if player_weapon != null:
+				player_weapon.material_override = _material(Color(0.30, 0.78, 0.95))
+	player_hp = minf(player_hp, player_max_hp)
+	if selection_info != null:
+		selection_info.text = "%s   |   Can: %.0f   |   Saldırı: %d   |   Savunma: %.0f" % [hero_class, player_max_hp, attack_power, player_defense]
+
+func _confirm_character() -> void:
+	player_hp = player_max_hp
+	player.position = Vector3(0.0, 0.05, 0.0)
+	_save_game()
+	selection_layer.queue_free()
+	controls.visible = true
+	_update_hud()
+
 func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO
 	if controls != null:
@@ -188,10 +303,10 @@ func _physics_process(delta: float) -> void:
 		damage_clock = 0.0
 		for enemy in enemies:
 			if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) < 1.55:
-				player_hp = maxf(0.0, player_hp - 2.0)
+				player_hp = maxf(0.0, player_hp - maxf(1.0, 3.0 - player_defense))
 				break
 	if player_hp <= 0.0:
-		player_hp = 100.0
+		player_hp = player_max_hp
 		player.position = Vector3.ZERO
 	_update_hud()
 	autosave_clock += delta
@@ -223,7 +338,7 @@ func _attack() -> void:
 			target = enemy
 	if target == null:
 		return
-	var remaining := int(target.get_meta("hp")) - 1
+	var remaining := int(target.get_meta("hp")) - attack_power
 	if remaining <= 0:
 		enemies.erase(target)
 		target.queue_free()
@@ -233,7 +348,7 @@ func _attack() -> void:
 		if player_xp >= player_level * 45:
 			player_xp -= player_level * 45
 			player_level += 1
-			player_hp = 100.0
+			player_hp = player_max_hp
 		_create_enemy(Vector3(rng.randf_range(-18.0, 18.0), 0.0, rng.randf_range(-18.0, 18.0)))
 	else:
 		target.set_meta("hp", remaining)
@@ -242,7 +357,7 @@ func _attack() -> void:
 func _update_hud() -> void:
 	if hud == null:
 		return
-	hud.text = "MYKO OFFLINE 3D   |   Seviye %d\nCan: %d/100   XP: %d   Altın: %d\nGörev: 5 canavar yen   (%d/5)" % [player_level, int(player_hp), player_xp, player_gold, mini(defeated, 5)]
+	hud.text = "%s   |   Seviye %d\nCan: %d/%d   XP: %d   Altın: %d\nGörev: 5 canavar yen   (%d/5)" % [selected_class, player_level, int(player_hp), int(player_max_hp), player_xp, player_gold, mini(defeated, 5)]
 
 func _save_game() -> void:
 	if player == null:
@@ -254,12 +369,15 @@ func _save_game() -> void:
 	save.set_value("hero", "gold", player_gold)
 	save.set_value("hero", "level", player_level)
 	save.set_value("hero", "defeated", defeated)
+	save.set_value("hero", "class", selected_class)
 	save.save("user://myko3d_save.cfg")
 
 func _load_game() -> void:
 	var save := ConfigFile.new()
 	if save.load("user://myko3d_save.cfg") != OK:
 		return
+	selected_class = str(save.get_value("hero", "class", "Savaşçı"))
+	_apply_class(selected_class)
 	player.position = save.get_value("hero", "position", Vector3.ZERO)
 	player_hp = float(save.get_value("hero", "hp", 100.0))
 	player_xp = int(save.get_value("hero", "xp", 0))
