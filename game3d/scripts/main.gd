@@ -143,22 +143,60 @@ func _build_player() -> void:
 	player.position = Vector3(0.0, 0.05, 0.0)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.42
-	capsule.height = 1.75
+	capsule.radius = 0.38
+	capsule.height = 1.9
 	shape.shape = capsule
-	shape.position.y = 0.88
+	shape.position.y = 0.95
 	player.add_child(shape)
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.42
-	body_mesh.height = 1.75
-	player_body = _mesh_node(body_mesh, _material(Color(0.16, 0.34, 0.68)), player, Vector3(0.0, 0.88, 0.0))
+
+	# Original low-poly adventurer built from separate armor pieces.
+	var armor := _material(Color(0.16, 0.34, 0.68))
+	var leather := _material(Color(0.25, 0.16, 0.10))
+	var skin := _material(Color(0.78, 0.57, 0.39))
+	var steel := _material(Color(0.78, 0.82, 0.88))
+	var dark := _material(Color(0.10, 0.12, 0.16))
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.36
+	torso.height = 1.05
+	player_body = _mesh_node(torso, armor, player, Vector3(0.0, 1.12, 0.0))
+	var chest := BoxMesh.new()
+	chest.size = Vector3(0.54, 0.44, 0.13)
+	_mesh_node(chest, steel, player, Vector3(0.0, 1.22, -0.30))
 	var head := SphereMesh.new()
-	head.radius = 0.30
-	head.height = 0.60
-	_mesh_node(head, _material(Color(0.86, 0.68, 0.49)), player, Vector3(0.0, 1.92, 0.0))
+	head.radius = 0.27
+	head.height = 0.54
+	_mesh_node(head, skin, player, Vector3(0.0, 1.88, 0.0))
+	var helmet := SphereMesh.new()
+	helmet.radius = 0.31
+	helmet.height = 0.34
+	_mesh_node(helmet, steel, player, Vector3(0.0, 2.08, 0.0))
+	var helmet_peak := BoxMesh.new()
+	helmet_peak.size = Vector3(0.42, 0.08, 0.38)
+	_mesh_node(helmet_peak, steel, player, Vector3(0.0, 2.12, -0.12))
+	for side in [-1.0, 1.0]:
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.13
+		arm.height = 0.72
+		var arm_node := _mesh_node(arm, armor, player, Vector3(side * 0.48, 1.18, 0.0))
+		arm_node.rotation_degrees.z = side * -13.0
+		var glove := SphereMesh.new()
+		glove.radius = 0.15
+		glove.height = 0.30
+		_mesh_node(glove, leather, player, Vector3(side * 0.55, 0.78, -0.02))
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.15
+		leg.height = 0.72
+		_mesh_node(leg, dark, player, Vector3(side * 0.19, 0.38, 0.02))
+		var boot := BoxMesh.new()
+		boot.size = Vector3(0.30, 0.16, 0.42)
+		_mesh_node(boot, leather, player, Vector3(side * 0.19, 0.10, -0.09))
 	var sword := BoxMesh.new()
-	sword.size = Vector3(0.12, 0.12, 0.95)
-	player_weapon = _mesh_node(sword, _material(Color(0.78, 0.80, 0.84)), player, Vector3(0.48, 1.02, -0.36))
+	sword.size = Vector3(0.10, 0.10, 0.92)
+	player_weapon = _mesh_node(sword, steel, player, Vector3(0.66, 1.03, -0.36))
+	player_weapon.rotation_degrees.x = -18.0
+	var hilt := BoxMesh.new()
+	hilt.size = Vector3(0.34, 0.09, 0.12)
+	_mesh_node(hilt, leather, player, Vector3(0.66, 1.03, 0.05))
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 6.8, 9.5)
 	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
@@ -166,28 +204,59 @@ func _build_player() -> void:
 	camera.fov = 66.0
 	player.add_child(camera)
 	add_child(player)
-
 func _create_enemy(at: Vector3) -> void:
 	var enemy := Node3D.new()
 	enemy.position = at
-	enemy.set_meta("hp", 2)
+	enemy.set_meta("hp", 5)
+	# Original forest goblin silhouette, assembled from low-poly pieces.
+	var hide_mat := _material(Color(0.28, 0.38, 0.18))
+	var belly_mat := _material(Color(0.40, 0.31, 0.16))
+	var skin_mat := _material(Color(0.43, 0.56, 0.25))
+	var bone_mat := _material(Color(0.77, 0.72, 0.52))
+	var dark_mat := _material(Color(0.12, 0.14, 0.10))
 	var body := CapsuleMesh.new()
-	body.radius = 0.53
-	body.height = 1.45
-	_mesh_node(body, _material(Color(0.42, 0.18, 0.52)), enemy, Vector3(0.0, 0.74, 0.0))
+	body.radius = 0.43
+	body.height = 1.25
+	_mesh_node(body, hide_mat, enemy, Vector3(0.0, 0.78, 0.0))
+	var belly := SphereMesh.new()
+	belly.radius = 0.38
+	belly.height = 0.55
+	_mesh_node(belly, belly_mat, enemy, Vector3(0.0, 0.78, -0.27))
 	var head := SphereMesh.new()
-	head.radius = 0.35
-	head.height = 0.70
-	_mesh_node(head, _material(Color(0.57, 0.27, 0.64)), enemy, Vector3(0.0, 1.62, 0.0))
+	head.radius = 0.34
+	head.height = 0.62
+	_mesh_node(head, skin_mat, enemy, Vector3(0.0, 1.57, 0.0))
+	for side in [-1.0, 1.0]:
+		var ear := ConeMesh.new()
+		ear.radius = 0.14
+		ear.height = 0.42
+		var ear_node := _mesh_node(ear, skin_mat, enemy, Vector3(side * 0.39, 1.64, 0.0))
+		ear_node.rotation_degrees.z = side * -75.0
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.16
+		leg.height = 0.62
+		_mesh_node(leg, dark_mat, enemy, Vector3(side * 0.20, 0.24, 0.02))
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.15
+		arm.height = 0.70
+		var arm_node := _mesh_node(arm, skin_mat, enemy, Vector3(side * 0.48, 0.87, 0.0))
+		arm_node.rotation_degrees.z = side * -22.0
+	var brow := BoxMesh.new()
+	brow.size = Vector3(0.52, 0.10, 0.12)
+	_mesh_node(brow, dark_mat, enemy, Vector3(0.0, 1.73, -0.30))
 	var eye_mesh := SphereMesh.new()
 	eye_mesh.radius = 0.055
 	eye_mesh.height = 0.11
-	var eye_mat := _material(Color(1.0, 0.82, 0.24))
-	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(-0.13, 1.68, -0.29))
-	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(0.13, 1.68, -0.29))
+	var eye_mat := _material(Color(1.0, 0.78, 0.18))
+	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(-0.13, 1.59, -0.31))
+	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(0.13, 1.59, -0.31))
+	var tooth := ConeMesh.new()
+	tooth.radius = 0.07
+	tooth.height = 0.20
+	var tooth_node := _mesh_node(tooth, bone_mat, enemy, Vector3(0.0, 1.34, -0.32))
+	tooth_node.rotation_degrees.x = 180.0
 	add_child(enemy)
 	enemies.append(enemy)
-
 func _build_enemies() -> void:
 	for i in range(9):
 		var angle := TAU * float(i) / 9.0
