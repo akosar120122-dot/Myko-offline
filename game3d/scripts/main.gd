@@ -483,8 +483,10 @@ func _attack() -> void:
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
-		var distance := player.global_position.distance_to(enemy.global_position)
-		if distance < best_distance:
+		var to_enemy := enemy.global_position - player.global_position
+		var distance := to_enemy.length()
+		var facing := -player.global_transform.basis.z
+		if distance < best_distance and facing.dot(to_enemy.normalized()) > 0.15:
 			best_distance = distance
 			target = enemy
 	if target == null:
