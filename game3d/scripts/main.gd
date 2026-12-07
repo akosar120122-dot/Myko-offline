@@ -10,6 +10,8 @@ var player_weapon: MeshInstance3D
 var bow_weapon: MeshInstance3D
 var staff_weapon: MeshInstance3D
 var sword_hilt: MeshInstance3D
+var bow_string_node: MeshInstance3D
+var magic_crystal: MeshInstance3D
 var active_weapon: MeshInstance3D
 var player_arms: Array[MeshInstance3D] = []
 var player_legs: Array[MeshInstance3D] = []
@@ -220,8 +222,8 @@ func _build_player() -> void:
 	bow_string.top_radius = 0.012
 	bow_string.bottom_radius = 0.012
 	bow_string.height = 0.76
-	var string_node := _mesh_node(bow_string, _material(Color(0.85, 0.82, 0.72)), player, Vector3(0.66, 1.08, -0.30))
-	string_node.rotation_degrees.z = 90.0
+	bow_string_node = _mesh_node(bow_string, _material(Color(0.85, 0.82, 0.72)), player, Vector3(0.66, 1.08, -0.30))
+	bow_string_node.rotation_degrees.z = 90.0
 
 	# Mage staff: dark shaft and a bright magical crystal.
 	var staff_mesh := CylinderMesh.new()
@@ -237,7 +239,7 @@ func _build_player() -> void:
 	crystal_mat.emission_enabled = true
 	crystal_mat.emission = Color(0.10, 0.55, 1.0)
 	crystal_mat.emission_energy_multiplier = 1.4
-	_mesh_node(crystal, crystal_mat, player, Vector3(0.66, 2.02, -0.28))
+	magic_crystal = _mesh_node(crystal, crystal_mat, player, Vector3(0.66, 2.02, -0.28))
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 6.8, 9.5)
 	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
@@ -424,14 +426,12 @@ func _apply_class(hero_class: String) -> void:
 		sword_hilt.visible = hero_class == "Savaşçı"
 	if bow_weapon != null:
 		bow_weapon.visible = hero_class == "Okçu"
-		var bow_string_node := player.get_child(player.get_child_count() - 3) if player != null else null
-		if bow_string_node is MeshInstance3D:
-			bow_string_node.visible = hero_class == "Okçu"
+	if bow_string_node != null:
+		bow_string_node.visible = hero_class == "Okçu"
 	if staff_weapon != null:
 		staff_weapon.visible = hero_class == "Büyücü"
-		var crystal_node := player.get_child(player.get_child_count() - 1) if player != null else null
-		if crystal_node is MeshInstance3D:
-			crystal_node.visible = hero_class == "Büyücü"
+	if magic_crystal != null:
+		magic_crystal.visible = hero_class == "Büyücü"
 	active_weapon = player_weapon
 	if hero_class == "Okçu":
 		active_weapon = bow_weapon
