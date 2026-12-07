@@ -21,6 +21,9 @@ var player_level := 1
 var defeated := 0
 var damage_clock := 0.0
 var autosave_clock := 0.0
+var world_clock := 0.0
+var attack_cooldown := 0.0
+var attack_tween: Tween
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -407,6 +410,8 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	if direction.length() > 0.08:
 		player.rotation.y = atan2(direction.x, -direction.z)
+	world_clock += delta
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	_update_enemies(delta)
 	damage_clock += delta
 	if damage_clock >= 0.5:
@@ -428,6 +433,7 @@ func _update_enemies(delta: float) -> void:
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
+		enemy.position.y = sin(world_clock * 3.0 + enemy.position.x) * 0.025
 		var offset := player.global_position - enemy.global_position
 		var distance := Vector2(offset.x, offset.z).length()
 		if distance > 1.35 and distance < 22.0:
@@ -437,6 +443,16 @@ func _update_enemies(delta: float) -> void:
 				enemy.rotation.y = atan2(step.x, step.z)
 
 func _attack() -> void:
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = 0.35
+	if is_instance_valid(player_weapon):
+		if attack_tween != null and attack_tween.is_running():
+			attack_tween.kill()
+		player_weapon.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+		attack_tween = create_tween()
+		attack_tween.tween_property(player_weapon, "rotation_degrees", Vector3(-18.0, 0.0, -78.0), 0.10)
+		attack_tween.tween_property(player_weapon, "rotation_degrees", Vector3(-18.0, 0.0, 0.0), 0.16)
 	var target: Node3D = null
 	var best_distance := 3.4
 	for enemy in enemies:
