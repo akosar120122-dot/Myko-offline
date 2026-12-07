@@ -7,6 +7,10 @@ var controls: Control
 var hud: Label
 var player_body: MeshInstance3D
 var player_weapon: MeshInstance3D
+var bow_weapon: MeshInstance3D
+var staff_weapon: MeshInstance3D
+var sword_hilt: MeshInstance3D
+var active_weapon: MeshInstance3D
 var player_arms: Array[MeshInstance3D] = []
 var player_legs: Array[MeshInstance3D] = []
 var animation_clock := 0.0
@@ -204,7 +208,36 @@ func _build_player() -> void:
 	player_weapon.rotation_degrees.x = -18.0
 	var hilt := BoxMesh.new()
 	hilt.size = Vector3(0.34, 0.09, 0.12)
-	_mesh_node(hilt, leather, player, Vector3(0.66, 1.03, 0.05))
+	sword_hilt = _mesh_node(hilt, leather, player, Vector3(0.66, 1.03, 0.05))
+
+	# Archer bow: a wooden curved loop with a visible string.
+	var bow_mesh := TorusMesh.new()
+	bow_mesh.inner_radius = 0.34
+	bow_mesh.outer_radius = 0.42
+	bow_weapon = _mesh_node(bow_mesh, _material(Color(0.48, 0.27, 0.12)), player, Vector3(0.66, 1.08, -0.30))
+	bow_weapon.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	var bow_string := CylinderMesh.new()
+	bow_string.top_radius = 0.012
+	bow_string.bottom_radius = 0.012
+	bow_string.height = 0.76
+	var string_node := _mesh_node(bow_string, _material(Color(0.85, 0.82, 0.72)), player, Vector3(0.66, 1.08, -0.30))
+	string_node.rotation_degrees.z = 90.0
+
+	# Mage staff: dark shaft and a bright magical crystal.
+	var staff_mesh := CylinderMesh.new()
+	staff_mesh.top_radius = 0.045
+	staff_mesh.bottom_radius = 0.065
+	staff_mesh.height = 1.65
+	staff_weapon = _mesh_node(staff_mesh, _material(Color(0.30, 0.18, 0.12)), player, Vector3(0.66, 1.15, -0.28))
+	var crystal := SphereMesh.new()
+	crystal.radius = 0.19
+	crystal.height = 0.38
+	var crystal_mat := StandardMaterial3D.new()
+	crystal_mat.albedo_color = Color(0.22, 0.78, 1.0)
+	crystal_mat.emission_enabled = true
+	crystal_mat.emission = Color(0.10, 0.55, 1.0)
+	crystal_mat.emission_energy_multiplier = 1.4
+	_mesh_node(crystal, crystal_mat, player, Vector3(0.66, 2.02, -0.28))
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 6.8, 9.5)
 	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
@@ -385,6 +418,25 @@ func _apply_class(hero_class: String) -> void:
 				player_body.material_override = _material(Color(0.43, 0.20, 0.65))
 			if player_weapon != null:
 				player_weapon.material_override = _material(Color(0.30, 0.78, 0.95))
+	if player_weapon != null:
+		player_weapon.visible = hero_class == "Savaşçı"
+	if sword_hilt != null:
+		sword_hilt.visible = hero_class == "Savaşçı"
+	if bow_weapon != null:
+		bow_weapon.visible = hero_class == "Okçu"
+		var bow_string_node := player.get_child(player.get_child_count() - 3) if player != null else null
+		if bow_string_node is MeshInstance3D:
+			bow_string_node.visible = hero_class == "Okçu"
+	if staff_weapon != null:
+		staff_weapon.visible = hero_class == "Büyücü"
+		var crystal_node := player.get_child(player.get_child_count() - 1) if player != null else null
+		if crystal_node is MeshInstance3D:
+			crystal_node.visible = hero_class == "Büyücü"
+	active_weapon = player_weapon
+	if hero_class == "Okçu":
+		active_weapon = bow_weapon
+	elif hero_class == "Büyücü":
+		active_weapon = staff_weapon
 	player_hp = minf(player_hp, player_max_hp)
 	if selection_info != null:
 		selection_info.text = "%s   |   Can: %.0f   |   Saldırı: %d   |   Savunma: %.0f" % [hero_class, player_max_hp, attack_power, player_defense]
@@ -471,13 +523,13 @@ func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.35
-	if is_instance_valid(player_weapon):
+	if is_instance_valid(active_weapon):
 		if attack_tween != null and attack_tween.is_running():
 			attack_tween.kill()
-		player_weapon.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+		var rest_rotation := active_weapon.rotation_degrees
 		attack_tween = create_tween()
-		attack_tween.tween_property(player_weapon, "rotation_degrees", Vector3(-18.0, 0.0, -78.0), 0.10)
-		attack_tween.tween_property(player_weapon, "rotation_degrees", Vector3(-18.0, 0.0, 0.0), 0.16)
+		attack_tween.tween_property(active_weapon, "rotation_degrees", rest_rotation + Vector3(0.0, 0.0, -65.0), 0.10)
+		attack_tween.tween_property(active_weapon, "rotation_degrees", rest_rotation, 0.16)
 	var target: Node3D = null
 	var best_distance := 3.4
 	for enemy in enemies:
