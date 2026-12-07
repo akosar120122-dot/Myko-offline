@@ -7,6 +7,9 @@ var controls: Control
 var hud: Label
 var player_body: MeshInstance3D
 var player_weapon: MeshInstance3D
+var player_arms: Array[MeshInstance3D] = []
+var player_legs: Array[MeshInstance3D] = []
+var animation_clock := 0.0
 var selection_layer: CanvasLayer
 var selection_info: Label
 var selected_class := "Savaşçı"
@@ -182,6 +185,7 @@ func _build_player() -> void:
 		arm.height = 0.72
 		var arm_node := _mesh_node(arm, armor, player, Vector3(side * 0.48, 1.18, 0.0))
 		arm_node.rotation_degrees.z = side * -13.0
+		player_arms.append(arm_node)
 		var glove := SphereMesh.new()
 		glove.radius = 0.15
 		glove.height = 0.30
@@ -189,7 +193,8 @@ func _build_player() -> void:
 		var leg := CapsuleMesh.new()
 		leg.radius = 0.15
 		leg.height = 0.72
-		_mesh_node(leg, dark, player, Vector3(side * 0.19, 0.38, 0.02))
+		var leg_node := _mesh_node(leg, dark, player, Vector3(side * 0.19, 0.38, 0.02))
+		player_legs.append(leg_node)
 		var boot := BoxMesh.new()
 		boot.size = Vector3(0.30, 0.16, 0.42)
 		_mesh_node(boot, leather, player, Vector3(side * 0.19, 0.10, -0.09))
@@ -217,6 +222,8 @@ func _create_enemy(at: Vector3) -> void:
 	var skin_mat := _material(Color(0.43, 0.56, 0.25))
 	var bone_mat := _material(Color(0.77, 0.72, 0.52))
 	var dark_mat := _material(Color(0.12, 0.14, 0.10))
+	var enemy_arms: Array[MeshInstance3D] = []
+	var enemy_legs: Array[MeshInstance3D] = []
 	var body := CapsuleMesh.new()
 	body.radius = 0.43
 	body.height = 1.25
@@ -238,12 +245,14 @@ func _create_enemy(at: Vector3) -> void:
 		var leg := CapsuleMesh.new()
 		leg.radius = 0.16
 		leg.height = 0.62
-		_mesh_node(leg, dark_mat, enemy, Vector3(side * 0.20, 0.24, 0.02))
+		var leg_node := _mesh_node(leg, dark_mat, enemy, Vector3(side * 0.20, 0.24, 0.02))
+		enemy_legs.append(leg_node)
 		var arm := CapsuleMesh.new()
 		arm.radius = 0.15
 		arm.height = 0.70
 		var arm_node := _mesh_node(arm, skin_mat, enemy, Vector3(side * 0.48, 0.87, 0.0))
 		arm_node.rotation_degrees.z = side * -22.0
+		enemy_arms.append(arm_node)
 	var brow := BoxMesh.new()
 	brow.size = Vector3(0.52, 0.10, 0.12)
 	_mesh_node(brow, dark_mat, enemy, Vector3(0.0, 1.73, -0.30))
@@ -258,6 +267,8 @@ func _create_enemy(at: Vector3) -> void:
 	tooth.height = 0.20
 	var tooth_node := _mesh_node(tooth, bone_mat, enemy, Vector3(0.0, 1.34, -0.32))
 	tooth_node.rotation_degrees.x = 180.0
+	enemy.set_meta("arms", enemy_arms)
+	enemy.set_meta("legs", enemy_legs)
 	add_child(enemy)
 	enemies.append(enemy)
 func _build_enemies() -> void:
@@ -410,6 +421,13 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	if direction.length() > 0.08:
 		player.rotation.y = atan2(direction.x, -direction.z)
+	animation_clock += delta * (7.5 if direction.length() > 0.08 else 2.0)
+	var walk_amount := 1.0 if direction.length() > 0.08 else 0.0
+	player_body.position.y = 1.12 + absf(sin(animation_clock)) * 0.07 * walk_amount
+	for i in range(player_arms.size()):
+		player_arms[i].rotation_degrees.x = sin(animation_clock + float(i) * PI) * 28.0 * walk_amount
+	for i in range(player_legs.size()):
+		player_legs[i].rotation_degrees.x = sin(animation_clock + float(i) * PI) * 24.0 * walk_amount
 	world_clock += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	_update_enemies(delta)
@@ -440,7 +458,14 @@ func _update_enemies(delta: float) -> void:
 			var step := Vector3(offset.x, 0.0, offset.z).normalized()
 			enemy.position += step * 1.45 * delta
 			if step.length() > 0.1:
-				enemy.rotation.y = atan2(step.x, step.z)
+				enemy.rotation.y = atan2(step.x, -step.z)
+			var phase := world_clock * 7.0 + enemy.position.x
+			var arms: Array = enemy.get_meta("arms")
+			var legs: Array = enemy.get_meta("legs")
+			for i in range(arms.size()):
+				arms[i].rotation_degrees.x = sin(phase + float(i) * PI) * 22.0
+			for i in range(legs.size()):
+				legs[i].rotation_degrees.x = sin(phase + float(i) * PI) * 19.0
 
 func _attack() -> void:
 	if attack_cooldown > 0.0:
