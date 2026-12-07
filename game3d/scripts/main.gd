@@ -228,7 +228,7 @@ func _create_enemy(at: Vector3) -> void:
 	_mesh_node(head, skin_mat, enemy, Vector3(0.0, 1.57, 0.0))
 	for side in [-1.0, 1.0]:
 		var ear := ConeMesh.new()
-		ear.radius = 0.14
+		ear.bottom_radius = 0.14
 		ear.height = 0.42
 		var ear_node := _mesh_node(ear, skin_mat, enemy, Vector3(side * 0.39, 1.64, 0.0))
 		ear_node.rotation_degrees.z = side * -75.0
@@ -251,7 +251,7 @@ func _create_enemy(at: Vector3) -> void:
 	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(-0.13, 1.59, -0.31))
 	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(0.13, 1.59, -0.31))
 	var tooth := ConeMesh.new()
-	tooth.radius = 0.07
+	tooth.bottom_radius = 0.07
 	tooth.height = 0.20
 	var tooth_node := _mesh_node(tooth, bone_mat, enemy, Vector3(0.0, 1.34, -0.32))
 	tooth_node.rotation_degrees.x = 180.0
