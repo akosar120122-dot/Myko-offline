@@ -531,7 +531,12 @@ func _attack() -> void:
 		attack_tween.tween_property(active_weapon, "rotation_degrees", rest_rotation + Vector3(0.0, 0.0, -65.0), 0.10)
 		attack_tween.tween_property(active_weapon, "rotation_degrees", rest_rotation, 0.16)
 	var target: Node3D = null
-	var best_distance := 3.4
+	var attack_range := 3.4
+	if selected_class == "Okçu":
+		attack_range = 7.0
+	elif selected_class == "Büyücü":
+		attack_range = 4.8
+	var best_distance := attack_range
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
