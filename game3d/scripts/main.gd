@@ -64,7 +64,7 @@ func _mesh_node(mesh: Mesh, material: Material, parent: Node, position: Vector3)
 	return instance
 
 func _build_world() -> void:
-	var grass := _material(Color(0.24, 0.43, 0.22))
+	var grass := _material(Color(0.20, 0.38, 0.19))
 	var ground_mesh := PlaneMesh.new()
 	ground_mesh.size = Vector2(100.0, 100.0)
 	_mesh_node(ground_mesh, grass, self, Vector3.ZERO)
@@ -76,25 +76,66 @@ func _build_world() -> void:
 	floor_shape.shape = box
 	floor_body.add_child(floor_shape)
 	add_child(floor_body)
-	var trunk_material := _material(Color(0.28, 0.18, 0.10))
-	var leaf_material := _material(Color(0.12, 0.32, 0.16))
-	for i in range(34):
-		var x := rng.randf_range(-27.0, 27.0)
-		var z := rng.randf_range(-27.0, 27.0)
-		if Vector2(x, z).length() < 6.0:
+
+	var trunk_material := _material(Color(0.25, 0.15, 0.08))
+	var leaf_dark := _material(Color(0.08, 0.25, 0.12))
+	var leaf_mid := _material(Color(0.13, 0.34, 0.16))
+	var leaf_light := _material(Color(0.20, 0.42, 0.18))
+	var stone_material := _material(Color(0.34, 0.36, 0.34))
+	var path_material := _material(Color(0.48, 0.43, 0.32))
+
+	# A winding old stone trail leads away from the starting clearing.
+	for i in range(18):
+		var slab := BoxMesh.new()
+		slab.size = Vector3(rng.randf_range(1.0, 1.7), 0.12, rng.randf_range(0.65, 1.0))
+		var z := -float(i) * 2.0 - 1.5
+		var x := sin(float(i) * 0.34) * 1.8
+		var stone := _mesh_node(slab, path_material, self, Vector3(x, 0.08, z))
+		stone.rotation.y = rng.randf_range(-0.18, 0.18)
+
+	# Mixed woodland: trunks, layered crowns and scattered stones.
+	for i in range(46):
+		var x := rng.randf_range(-34.0, 34.0)
+		var z := rng.randf_range(-34.0, 34.0)
+		if Vector2(x, z).length() < 7.0:
 			continue
 		var tree := Node3D.new()
 		tree.position = Vector3(x, 0.0, z)
+		tree.rotation.y = rng.randf_range(0.0, TAU)
+		var scale_factor := rng.randf_range(0.78, 1.28)
+		tree.scale = Vector3.ONE * scale_factor
 		add_child(tree)
 		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.16
-		trunk.bottom_radius = 0.24
-		trunk.height = 1.8
-		_mesh_node(trunk, trunk_material, tree, Vector3(0.0, 0.9, 0.0))
-		var crown := SphereMesh.new()
-		crown.radius = 0.92
-		crown.height = 1.65
-		_mesh_node(crown, leaf_material, tree, Vector3(0.0, 2.0, 0.0))
+		trunk.top_radius = 0.13
+		trunk.bottom_radius = 0.25
+		trunk.height = 2.25
+		_mesh_node(trunk, trunk_material, tree, Vector3(0.0, 1.12, 0.0))
+		for tier in range(3):
+			var crown := SphereMesh.new()
+			crown.radius = 0.95 - float(tier) * 0.12
+			crown.height = 1.55 - float(tier) * 0.12
+			var leaf_mat: Material = leaf_dark if tier == 0 else (leaf_mid if tier == 1 else leaf_light)
+			_mesh_node(crown, leaf_mat, tree, Vector3(0.0, 2.0 + float(tier) * 0.58, 0.0))
+		if i % 2 == 0:
+			var rock := SphereMesh.new()
+			rock.radius = rng.randf_range(0.35, 0.7)
+			rock.height = rng.randf_range(0.45, 0.9)
+			var rock_node := _mesh_node(rock, stone_material, self, Vector3(x + rng.randf_range(-1.4, 1.4), 0.18, z + rng.randf_range(-1.4, 1.4)))
+			rock_node.scale = Vector3(1.4, 0.7, 1.0)
+
+	# Small ruined stone pillars give the clearing an old fantasy-world feel.
+	for side in [-1.0, 1.0]:
+		for i in range(3):
+			var pillar := CylinderMesh.new()
+			pillar.top_radius = 0.34
+			pillar.bottom_radius = 0.42
+			pillar.height = rng.randf_range(1.6, 2.5)
+			var px := side * (7.0 + float(i % 2) * 1.2)
+			var pz := -8.0 - float(i) * 3.0
+			_mesh_node(pillar, stone_material, self, Vector3(px, pillar.height * 0.5, pz))
+			var cap := BoxMesh.new()
+			cap.size = Vector3(1.0, 0.22, 1.0)
+			_mesh_node(cap, path_material, self, Vector3(px, pillar.height + 0.04, pz))
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
