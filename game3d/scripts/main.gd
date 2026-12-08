@@ -241,13 +241,17 @@ func _build_player() -> void:
 	crystal_mat.emission = Color(0.10, 0.55, 1.0)
 	crystal_mat.emission_energy_multiplier = 1.4
 	magic_crystal = _mesh_node(crystal, crystal_mat, player, Vector3(0.66, 2.02, -0.28))
+	# Add the player to the active scene before creating the camera.
+	# This ensures Godot activates the camera after it enters the scene tree.
+	add_child(player)
 	var camera := Camera3D.new()
+	camera.name = "GameplayCamera"
 	camera.position = Vector3(0.0, 6.8, 9.5)
 	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
-	camera.current = true
 	camera.fov = 66.0
 	player.add_child(camera)
-	add_child(player)
+	camera.make_current()
+	camera.current = true
 func _create_enemy(at: Vector3) -> void:
 	var enemy := Node3D.new()
 	enemy.position = at
