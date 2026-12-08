@@ -58,13 +58,14 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
 	sun.light_energy = 1.15
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	add_child(sun)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.92
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
 
 func _mesh_node(mesh: Mesh, material: Material, parent: Node, position: Vector3) -> MeshInstance3D:
@@ -106,7 +107,7 @@ func _build_world() -> void:
 		stone.rotation.y = rng.randf_range(-0.18, 0.18)
 
 	# Mixed woodland: trunks, layered crowns and scattered stones.
-	for i in range(46):
+	for i in range(20):
 		var x := rng.randf_range(-34.0, 34.0)
 		var z := rng.randf_range(-34.0, 34.0)
 		if Vector2(x, z).length() < 7.0:
@@ -122,7 +123,7 @@ func _build_world() -> void:
 		trunk.bottom_radius = 0.25
 		trunk.height = 2.25
 		_mesh_node(trunk, trunk_material, tree, Vector3(0.0, 1.12, 0.0))
-		for tier in range(3):
+		for tier in range(2):
 			var crown := SphereMesh.new()
 			crown.radius = 0.95 - float(tier) * 0.12
 			crown.height = 1.55 - float(tier) * 0.12
@@ -307,8 +308,8 @@ func _create_enemy(at: Vector3) -> void:
 	add_child(enemy)
 	enemies.append(enemy)
 func _build_enemies() -> void:
-	for i in range(9):
-		var angle := TAU * float(i) / 9.0
+	for i in range(5):
+		var angle := TAU * float(i) / 5.0
 		var distance := rng.randf_range(7.0, 15.0)
 		_create_enemy(Vector3(cos(angle) * distance, 0.0, sin(angle) * distance))
 
