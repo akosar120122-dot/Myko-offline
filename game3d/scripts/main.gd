@@ -143,7 +143,7 @@ func _build_world() -> void:
 			pillar.top_radius = 0.34
 			pillar.bottom_radius = 0.42
 			pillar.height = rng.randf_range(1.6, 2.5)
-			var px := side * (7.0 + float(i % 2) * 1.2)
+			var px: float = side * (7.0 + float(i % 2) * 1.2)
 			var pz := -8.0 - float(i) * 3.0
 			_mesh_node(pillar, stone_material, self, Vector3(px, pillar.height * 0.5, pz))
 			var cap := BoxMesh.new()
@@ -277,7 +277,8 @@ func _create_enemy(at: Vector3) -> void:
 	head.height = 0.62
 	_mesh_node(head, skin_mat, enemy, Vector3(0.0, 1.57, 0.0))
 	for side in [-1.0, 1.0]:
-		var ear := ConeMesh.new()
+		var ear := CylinderMesh.new()
+		ear.top_radius = 0.0
 		ear.bottom_radius = 0.14
 		ear.height = 0.42
 		var ear_node := _mesh_node(ear, skin_mat, enemy, Vector3(side * 0.39, 1.64, 0.0))
@@ -302,7 +303,8 @@ func _create_enemy(at: Vector3) -> void:
 	var eye_mat := _material(Color(1.0, 0.78, 0.18))
 	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(-0.13, 1.59, -0.31))
 	_mesh_node(eye_mesh, eye_mat, enemy, Vector3(0.13, 1.59, -0.31))
-	var tooth := ConeMesh.new()
+	var tooth := CylinderMesh.new()
+	tooth.top_radius = 0.0
 	tooth.bottom_radius = 0.07
 	tooth.height = 0.20
 	var tooth_node := _mesh_node(tooth, bone_mat, enemy, Vector3(0.0, 1.34, -0.32))
