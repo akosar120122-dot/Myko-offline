@@ -31,7 +31,7 @@ jobs:
 
       - name: Import project and export Android APK
         run: |
-          set -euo pipefail
+          set -eu
           set -x
           export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
           export ANDROID_HOME="/usr/lib/android-sdk"
