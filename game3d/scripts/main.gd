@@ -32,6 +32,7 @@ var damage_clock := 0.0
 var autosave_clock := 0.0
 var world_clock := 0.0
 var attack_cooldown := 0.0
+var skill_cooldowns := [0.0, 0.0]
 var attack_tween: Tween
 var rng := RandomNumberGenerator.new()
 
@@ -322,6 +323,7 @@ func _build_enemies() -> void:
 func _build_controls() -> void:
 	controls = TouchControls.new()
 	controls.attack_pressed.connect(_attack)
+	controls.skill_pressed.connect(_use_skill)
 	add_child(controls)
 	hud = Label.new()
 	hud.position = Vector2(22.0, 18.0)
@@ -459,8 +461,13 @@ func _confirm_character() -> void:
 func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO
 	if controls != null:
-		direction.x = controls.movement_vector.x
-		direction.z = controls.movement_vector.y
+		var camera := player.get_node_or_null("GameplayCamera") as Camera3D
+		if camera != null:
+			var camera_basis := camera.global_transform.basis
+			direction = camera_basis.x * controls.movement_vector.x + camera_basis.z * controls.movement_vector.y
+			direction.y = 0.0
+		else:
+			direction = Vector3(controls.movement_vector.x, 0.0, controls.movement_vector.y)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		direction.x -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
@@ -489,6 +496,8 @@ func _physics_process(delta: float) -> void:
 		player_legs[i].rotation_degrees.x = sin(animation_clock + float(i) * PI) * 24.0 * walk_amount
 	world_clock += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	for i in range(skill_cooldowns.size()):
+		skill_cooldowns[i] = maxf(0.0, skill_cooldowns[i] - delta)
 	_update_enemies(delta)
 	damage_clock += delta
 	if damage_clock >= 0.5:
@@ -569,6 +578,34 @@ func _attack() -> void:
 		_create_enemy(Vector3(rng.randf_range(-18.0, 18.0), 0.0, rng.randf_range(-18.0, 18.0)))
 	else:
 		target.set_meta("hp", remaining)
+	_update_hud()
+
+func _use_skill(skill_index: int) -> void:
+	if skill_index < 0 or skill_index >= skill_cooldowns.size() or skill_cooldowns[skill_index] > 0.0:
+		return
+	var skill_damage := attack_power * (3 if skill_index == 0 else 2)
+	var skill_range := 5.0 if skill_index == 0 else 7.0
+	for enemy in enemies.duplicate():
+		if not is_instance_valid(enemy):
+			continue
+		var offset := enemy.global_position - player.global_position
+		var distance := Vector2(offset.x, offset.z).length()
+		var facing := -player.global_transform.basis.z
+		if distance <= skill_range and facing.dot(offset.normalized()) > -0.1:
+			var remaining := int(enemy.get_meta("hp")) - skill_damage
+			if remaining <= 0:
+				enemies.erase(enemy)
+				enemy.queue_free()
+				defeated += 1
+				player_xp += 15
+				player_gold += 3
+			else:
+				enemy.set_meta("hp", remaining)
+	if player_xp >= player_level * 45:
+		player_xp -= player_level * 45
+		player_level += 1
+		player_hp = player_max_hp
+	skill_cooldowns[skill_index] = 8.0 if skill_index == 0 else 14.0
 	_update_hud()
 
 func _update_hud() -> void:
