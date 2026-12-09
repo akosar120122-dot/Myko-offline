@@ -588,7 +588,7 @@ func _use_skill(skill_index: int) -> void:
 	for enemy in enemies.duplicate():
 		if not is_instance_valid(enemy):
 			continue
-		var offset := enemy.global_position - player.global_position
+		var offset: Vector3 = enemy.global_position - player.global_position
 		var distance := Vector2(offset.x, offset.z).length()
 		var facing := -player.global_transform.basis.z
 		if distance <= skill_range and facing.dot(offset.normalized()) > -0.1:
