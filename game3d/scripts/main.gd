@@ -3,6 +3,7 @@ extends Node3D
 const TouchControls = preload("res://scripts/touch_controls.gd")
 
 var player: CharacterBody3D
+var gameplay_camera: Camera3D
 var controls: Control
 var hud: Label
 var player_body: MeshInstance3D
@@ -247,10 +248,12 @@ func _build_player() -> void:
 	add_child(player)
 	var camera := Camera3D.new()
 	camera.name = "GameplayCamera"
-	camera.position = Vector3(0.0, 6.8, 9.5)
-	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
+	camera.top_level = true
 	camera.fov = 66.0
-	player.add_child(camera)
+	add_child(camera)
+	gameplay_camera = camera
+	gameplay_camera.global_position = player.global_position + Vector3(0.0, 6.8, 9.5)
+	gameplay_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	camera.make_current()
 	camera.current = true
 func _create_enemy(at: Vector3) -> void:
@@ -458,12 +461,18 @@ func _confirm_character() -> void:
 	controls.visible = true
 	_update_hud()
 
+func _process(delta: float) -> void:
+	# Smooth independent camera follow to reduce visible judder while moving.
+	if is_instance_valid(gameplay_camera) and is_instance_valid(player):
+		var camera_target := player.global_position + Vector3(0.0, 6.8, 9.5)
+		gameplay_camera.global_position = gameplay_camera.global_position.lerp(camera_target, 1.0 - exp(-8.0 * delta))
+		gameplay_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+
 func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO
 	if controls != null:
-		var camera := player.get_node_or_null("GameplayCamera") as Camera3D
-		if camera != null:
-			var camera_basis := camera.global_transform.basis
+		if is_instance_valid(gameplay_camera):
+			var camera_basis := gameplay_camera.global_transform.basis
 			direction = camera_basis.x * controls.movement_vector.x + camera_basis.z * controls.movement_vector.y
 			direction.y = 0.0
 		else:
@@ -476,7 +485,7 @@ func _physics_process(delta: float) -> void:
 		direction.z -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		direction.z += 1.0
-	if direction.length() > 1.0:
+	if direction.length() > 0.08:
 		direction = direction.normalized()
 	player.velocity.x = direction.x * 5.0
 	player.velocity.z = direction.z * 5.0
